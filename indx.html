@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한글 키보드 타자 학습기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        kpinkyL: '#f43f5e',
+                        kringL: '#fb923c',
+                        kmidL: '#facc15',
+                        kidxL: '#4ade80',
+                        kthumb: '#a855f7',
+                        kidxR: '#22d3ee',
+                        kmidR: '#3b82f6',
+                        kringR: '#6366f1',
+                        kpinkyR: '#ec4899',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        /* Key Glow Effect when active */
+        .key-btn {
+            transition: all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow: 0 4px 0 #1e293b, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .key-btn:active, .key-btn.is-active {
+            transform: translateY(3px) scale(0.97);
+            box-shadow: 0 1px 0 #1e293b, 0 0 18px rgba(56, 189, 248, 0.9) !important;
+            border-color: #38bdf8 !important;
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+            z-index: 10;
+        }
+
+        /* Targeted key highlight for typing practice */
+        .key-btn.is-target {
+            animation: targetPulse 1.2s infinite alternate;
+            border-color: #f43f5e !important;
+        }
+
+        @keyframes targetPulse {
+            0% {
+                box-shadow: 0 0 5px #f43f5e, inset 0 0 5px #f43f5e;
+                transform: scale(1);
+            }
+            100% {
+                box-shadow: 0 0 20px #f43f5e, inset 0 0 10px #f43f5e;
+                transform: scale(1.05);
+            }
+        }
+
+        /* Finger guide subtle borders */
+        .fg-pinkyL { border-top: 3px solid #f43f5e; }
+        .fg-ringL  { border-top: 3px solid #fb923c; }
+        .fg-midL   { border-top: 3px solid #facc15; }
+        .fg-idxL   { border-top: 3px solid #4ade80; }
+        .fg-thumb  { border-top: 3px solid #a855f7; }
+        .fg-idxR   { border-top: 3px solid #22d3ee; }
+        .fg-midR   { border-top: 3px solid #3b82f6; }
+        .fg-ringR  { border-top: 3px solid #6366f1; }
+        .fg-pinkyR { border-top: 3px solid #ec4899; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between font-sans overflow-x-hidden antialiased">
+
+    <header class="bg-slate-900/90 border-b border-slate-800 backdrop-blur sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <!-- Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-black text-2xl text-white shadow-lg shadow-cyan-500/20">
+                    한
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
+                        한글 키보드 타자 학습기
+                    </h1>
+                    <p class="text-xs text-slate-400">학생용 키보드 자음·모음·특수키 인터랙티브 익히기</p>
+                </div>
+            </div>
+
+            <!-- Practice Mode Selector -->
+            <div class="flex items-center bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+                <button id="modeFree" onclick="setPracticeMode('free')" class="mode-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-sky-500 text-white shadow-md">
+                    자유 타자
+                </button>
+                <button id="modeWord" onclick="setPracticeMode('word')" class="mode-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition-all">
+                    단어 연습
+                </button>
+                <button id="modeSentence" onclick="setPracticeMode('sentence')" class="mode-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition-all">
+                    문장 연습
+                </button>
+            </div>
+
+            <!-- Toggles & Settings -->
+            <div class="flex items-center gap-2">
+                <button id="btnLangToggle" onclick="toggleLanguageMode()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30 transition shadow-sm">
+                    <span id="langIcon" class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+                    <span id="langText">한글 (KO)</span>
+                </button>
+                <button id="btnFingerGuide" onclick="toggleFingerGuide()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+                    <span id="fgIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                    손가락 가이드
+                </button>
+                <button id="btnSound" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+                    <span id="soundIcon">🔊</span> 효과음 ON
+                </button>
+                <button onclick="openSettings()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 hover:border-sky-500 transition shadow-sm">
+                    ⚙️ 설정
+                </button>
+                <button onclick="resetStats()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 transition">
+                    초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Slide-over Settings Drawer -->
+    <div id="settingsOverlay" onclick="closeSettings()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <div id="settingsDrawer" class="fixed top-0 right-0 h-full w-80 max-w-full bg-slate-900 border-l border-slate-700/80 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out p-6 flex flex-col justify-between">
+        <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>⚙️</span> 앱 환경 설정
+                </h3>
+                <button onclick="closeSettings()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-6 text-sm">
+                <!-- Toggle Input Box Visibility -->
+                <div class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div>
+                        <div class="font-semibold text-slate-200">타이핑 글씨 상자</div>
+                        <div class="text-xs text-slate-400">화면에 텍스트 상자를 표시합니다</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="chkShowInput" onchange="toggleInputBoxVisibility()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+                    </label>
+                </div>
+
+                <!-- Sound Effects -->
+                <div class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div>
+                        <div class="font-semibold text-slate-200">키보드 효과음</div>
+                        <div class="text-xs text-slate-400">키 누름 소리 출력</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="chkSound" checked onchange="toggleSound()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+                    </label>
+                </div>
+
+                <!-- Finger Guide -->
+                <div class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div>
+                        <div class="font-semibold text-slate-200">손가락 위치 안내</div>
+                        <div class="text-xs text-slate-400">하단 색상 범례 표시</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="chkFingerGuide" checked onchange="toggleFingerGuide()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+                    </label>
+                </div>
+
+                <!-- Language Toggle in Settings -->
+                <div class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-slate-700/50">
+                    <div>
+                        <div class="font-semibold text-slate-200">입력 언어</div>
+                        <div class="text-xs text-slate-400">한글 / 영어 자판 모드</div>
+                    </div>
+                    <button onclick="toggleLanguageMode()" class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold">
+                        전환
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-4 text-center">
+            <button onclick="closeSettings()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow-lg transition">
+                확인 및 닫기
+            </button>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1 flex flex-col justify-between gap-4">
+
+        <!-- Practice & Stats Panel -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            
+            <!-- Main Typing Canvas / Display Area -->
+            <div class="lg:col-span-3 bg-slate-800/60 border border-slate-700/70 rounded-2xl p-5 shadow-xl flex flex-col justify-between backdrop-blur min-h-[160px]">
+                
+                <!-- Target Practice Prompt (Hidden in Free mode) -->
+                <div id="practicePromptBox" class="mb-4 p-4 rounded-xl bg-slate-900/80 border border-slate-700/80 hidden">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                        <span id="promptTitle" class="font-bold text-sky-400">단어 연습</span>
+                        <span id="promptProgress">1 / 15</span>
+                    </div>
+                    <div id="promptText" class="text-2xl md:text-3xl font-black tracking-widest text-slate-200 font-mono leading-relaxed break-keep">
+                        <!-- Dynamic practice content -->
+                    </div>
+                </div>
+
+                <!-- Live Typing Input Box (Optional Hidden State) -->
+                <div id="inputBoxWrapper" class="relative hidden">
+                    <textarea id="typingArea" rows="2" placeholder="키보드를 누르면 아래 키가 밝게 빛납니다..." 
+                        class="w-full bg-slate-900/90 border-2 border-slate-700 focus:border-sky-500 rounded-xl p-3 text-xl text-emerald-400 font-medium placeholder-slate-500 focus:outline-none transition-all resize-none shadow-inner"></textarea>
+                </div>
+
+                <!-- Active Status Banner (Shown when text box is hidden) -->
+                <div id="typingStatusBanner" class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 flex flex-col items-center justify-center min-h-[80px]">
+                    <div class="text-sm text-slate-400 mb-1">키보드를 물리적으로 누르면 아래 버튼에 실시간으로 불이 들어옵니다</div>
+                    <div class="flex items-center gap-3 text-xs text-slate-500">
+                        <span>현재 모드: <b id="langIndicator" class="text-cyan-400 font-bold">한글 (KO)</b></span>
+                        <span>•</span>
+                        <span>Caps Lock: <b id="capsLockIndicator" class="text-slate-400">OFF</b></span>
+                        <span>•</span>
+                        <span>Shift: <b id="shiftIndicator" class="text-slate-400">OFF</b></span>
+                    </div>
+                </div>
+
+                <!-- Last Pressed Key Status Bar -->
+                <div class="mt-3 flex items-center justify-between bg-slate-900/50 px-4 py-2 rounded-lg border border-slate-800 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-400">최근 입력키:</span>
+                        <span id="lastPressedKey" class="font-mono text-sm font-bold text-sky-400 bg-sky-950/80 border border-sky-800/80 px-2 py-0.5 rounded">None</span>
+                        <span id="lastHangulChar" class="text-emerald-400 font-bold ml-1"></span>
+                    </div>
+                    <div class="text-slate-400">
+                        누른 상태: <span id="activeKeysCount" class="text-slate-200 font-mono font-bold">0</span>개 Key Active
+                    </div>
+                </div>
+            </div>
+
+            <!-- Realtime Stats Sidebar -->
+            <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-5 shadow-xl flex flex-col justify-between backdrop-blur">
+                <h2 class="text-sm font-bold text-slate-300 border-b border-slate-700/80 pb-2 mb-3 flex items-center justify-between">
+                    <span>📊 실시간 학습 통계</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">Realtime</span>
+                </h2>
+
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                    <!-- CPM -->
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">현재 타수 (CPM)</div>
+                        <div class="text-2xl font-black text-sky-400 font-mono" id="statCpm">0 <span class="text-xs font-normal text-slate-500">타/분</span></div>
+                    </div>
+
+                    <!-- Accuracy -->
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">정확도 (Accuracy)</div>
+                        <div class="text-2xl font-black text-emerald-400 font-mono" id="statAccuracy">100<span class="text-xs font-normal text-slate-500">%</span></div>
+                    </div>
+
+                    <!-- Total Keystrokes -->
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">총 타수 (Total Key Hits)</div>
+                        <div class="text-2xl font-black text-indigo-400 font-mono" id="statKeyHits">0 <span class="text-xs font-normal text-slate-500">회</span></div>
+                    </div>
+
+                    <!-- Practice Progress / Time -->
+                    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">연습 시간</div>
+                        <div class="text-2xl font-black text-amber-400 font-mono" id="statTime">00:00</div>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2 border-t border-slate-700/50 text-[11px] text-slate-400 text-center">
+                    한글 두벌식 표준 키보드 규격
+                </div>
+            </div>
+        </div>
+
+        <!-- Virtual Korean Keyboard Container -->
+        <div class="bg-slate-800/80 border border-slate-700 p-3 md:p-5 rounded-2xl shadow-2xl backdrop-blur relative my-2">
+            
+            <!-- Keyboard Wrapper -->
+            <div id="keyboard" class="flex flex-col gap-1.5 md:gap-2 max-w-6xl mx-auto">
+                
+                <!-- Function Keys (F1 ~ F12) & Nav/Edit Keys Row -->
+                <div class="flex flex-wrap gap-2 justify-between items-center bg-slate-900/60 p-2 rounded-xl border border-slate-700/50 mb-1">
+                    <!-- Esc & F1 ~ F12 Function Key Block -->
+                    <div class="flex gap-1 md:gap-1.5 flex-1 min-w-[280px]">
+                        <button data-code="Escape" class="key-btn fg-pinkyL w-10 md:w-12 h-9 md:h-10 bg-rose-950/50 border border-rose-800/80 rounded-lg flex items-center justify-center text-[11px] font-bold text-rose-300">
+                            Esc
+                        </button>
+                        <div class="w-1 md:w-2"></div>
+                        <!-- F1 ~ F4 -->
+                        <div class="flex gap-1 flex-1">
+                            <button data-code="F1" class="key-btn fg-pinkyL flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F1</button>
+                            <button data-code="F2" class="key-btn fg-ringL flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F2</button>
+                            <button data-code="F3" class="key-btn fg-midL flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F3</button>
+                            <button data-code="F4" class="key-btn fg-idxL flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F4</button>
+                        </div>
+                        <div class="w-1 md:w-2"></div>
+                        <!-- F5 ~ F8 -->
+                        <div class="flex gap-1 flex-1">
+                            <button data-code="F5" class="key-btn fg-idxL flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F5</button>
+                            <button data-code="F6" class="key-btn fg-idxR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F6</button>
+                            <button data-code="F7" class="key-btn fg-idxR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F7</button>
+                            <button data-code="F8" class="key-btn fg-midR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F8</button>
+                        </div>
+                        <div class="w-1 md:w-2"></div>
+                        <!-- F9 ~ F12 -->
+                        <div class="flex gap-1 flex-1">
+                            <button data-code="F9" class="key-btn fg-ringR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F9</button>
+                            <button data-code="F10" class="key-btn fg-pinkyR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F10</button>
+                            <button data-code="F11" class="key-btn fg-pinkyR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F11</button>
+                            <button data-code="F12" class="key-btn fg-pinkyR flex-1 h-9 md:h-10 bg-slate-700/70 border border-slate-600 rounded-lg flex items-center justify-center text-[10px] md:text-xs font-bold text-slate-300">F12</button>
+                        </div>
+                    </div>
+
+                    <!-- Navigation / Editing Cluster (Insert, Home, PgUp, Delete, End, PgDn) -->
+                    <div class="flex gap-1 items-center bg-slate-800/90 p-1 rounded-lg border border-slate-700/80">
+                        <button data-code="Insert" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-amber-300">Ins</button>
+                        <button data-code="Home" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-sky-300">Home</button>
+                        <button data-code="PageUp" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-sky-300">PgUp</button>
+                        <button data-code="Delete" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-rose-300">Del</button>
+                        <button data-code="End" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-sky-300">End</button>
+                        <button data-code="PageDown" class="key-btn fg-pinkyR px-2 md:px-2.5 h-8 md:h-9 bg-slate-700/80 border border-slate-600 rounded flex items-center justify-center text-[10px] font-bold text-sky-300">PgDn</button>
+                    </div>
+                </div>
+
+                <!-- Row 1: Numbers & Symbols -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="Backquote" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">~</span>
+                        <span class="font-bold text-slate-200">`</span>
+                    </button>
+                    <button data-code="Digit1" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">!</span>
+                        <span class="font-bold text-slate-200">1</span>
+                    </button>
+                    <button data-code="Digit2" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">@</span>
+                        <span class="font-bold text-slate-200">2</span>
+                    </button>
+                    <button data-code="Digit3" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">#</span>
+                        <span class="font-bold text-slate-200">3</span>
+                    </button>
+                    <button data-code="Digit4" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">$</span>
+                        <span class="font-bold text-slate-200">4</span>
+                    </button>
+                    <button data-code="Digit5" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">%</span>
+                        <span class="font-bold text-slate-200">5</span>
+                    </button>
+                    <button data-code="Digit6" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">^</span>
+                        <span class="font-bold text-slate-200">6</span>
+                    </button>
+                    <button data-code="Digit7" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">&</span>
+                        <span class="font-bold text-slate-200">7</span>
+                    </button>
+                    <button data-code="Digit8" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">*</span>
+                        <span class="font-bold text-slate-200">8</span>
+                    </button>
+                    <button data-code="Digit9" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">(</span>
+                        <span class="font-bold text-slate-200">9</span>
+                    </button>
+                    <button data-code="Digit0" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">)</span>
+                        <span class="font-bold text-slate-200">0</span>
+                    </button>
+                    <button data-code="Minus" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">_</span>
+                        <span class="font-bold text-slate-200">-</span>
+                    </button>
+                    <button data-code="Equal" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">+</span>
+                        <span class="font-bold text-slate-200">=</span>
+                    </button>
+                    <button data-code="Backspace" class="key-btn fg-pinkyR w-20 md:w-28 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs font-bold text-rose-300">
+                        Backspace ⌫
+                    </button>
+                </div>
+
+                <!-- Row 2: QWERTY / ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="Tab" class="key-btn fg-pinkyL w-16 md:w-20 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-slate-400 font-bold">
+                        Tab ↹
+                    </button>
+                    <button data-code="KeyQ" data-hangul="ㅂ" data-shift-hangul="ㅃ" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">Q</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅂ</span>
+                    </button>
+                    <button data-code="KeyW" data-hangul="ㅈ" data-shift-hangul="ㅉ" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">W</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅈ</span>
+                    </button>
+                    <button data-code="KeyE" data-hangul="ㄷ" data-shift-hangul="ㄸ" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">E</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄷ</span>
+                    </button>
+                    <button data-code="KeyR" data-hangul="ㄱ" data-shift-hangul="ㄲ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">R</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄱ</span>
+                    </button>
+                    <button data-code="KeyT" data-hangul="ㅅ" data-shift-hangul="ㅆ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">T</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅅ</span>
+                    </button>
+                    <button data-code="KeyY" data-hangul="ㅛ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">Y</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅛ</span>
+                    </button>
+                    <button data-code="KeyU" data-hangul="ㅕ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">U</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅕ</span>
+                    </button>
+                    <button data-code="KeyI" data-hangul="ㅑ" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">I</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅑ</span>
+                    </button>
+                    <button data-code="KeyO" data-hangul="ㅐ" data-shift-hangul="ㅒ" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">O</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅐ</span>
+                    </button>
+                    <button data-code="KeyP" data-hangul="ㅔ" data-shift-hangul="ㅖ" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">P</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅔ</span>
+                    </button>
+                    <button data-code="BracketLeft" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">{</span>
+                        <span class="font-bold text-slate-200">[</span>
+                    </button>
+                    <button data-code="BracketRight" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">}</span>
+                        <span class="font-bold text-slate-200">]</span>
+                    </button>
+                    <button data-code="Backslash" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">|</span>
+                        <span class="font-bold text-slate-200">\</span>
+                    </button>
+                </div>
+
+                <!-- Row 3: ASDF / ㅁㄴㅇㄹㅎㅗㅓㅏㅣ -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="CapsLock" class="key-btn fg-pinkyL w-20 md:w-24 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-slate-400 font-bold">
+                        Caps Lock
+                    </button>
+                    <button data-code="KeyA" data-hangul="ㅁ" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">A</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅁ</span>
+                    </button>
+                    <button data-code="KeyS" data-hangul="ㄴ" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">S</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄴ</span>
+                    </button>
+                    <button data-code="KeyD" data-hangul="ㅇ" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">D</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅇ</span>
+                    </button>
+                    <button data-code="KeyF" data-hangul="ㄹ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1 border-b-2 border-b-emerald-400">
+                        <span class="text-[10px] text-slate-400 self-start">F <span class="text-emerald-400 font-bold">•</span></span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄹ</span>
+                    </button>
+                    <button data-code="KeyG" data-hangul="ㅎ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">G</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅎ</span>
+                    </button>
+                    <button data-code="KeyH" data-hangul="ㅗ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">H</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅗ</span>
+                    </button>
+                    <button data-code="KeyJ" data-hangul="ㅓ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1 border-b-2 border-b-cyan-400">
+                        <span class="text-[10px] text-slate-400 self-start">J <span class="text-cyan-400 font-bold">•</span></span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅓ</span>
+                    </button>
+                    <button data-code="KeyK" data-hangul="ㅏ" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">K</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅏ</span>
+                    </button>
+                    <button data-code="KeyL" data-hangul="ㅣ" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">L</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅣ</span>
+                    </button>
+                    <button data-code="Semicolon" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">:</span>
+                        <span class="font-bold text-slate-200">;</span>
+                    </button>
+                    <button data-code="Quote" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">"</span>
+                        <span class="font-bold text-slate-200">'</span>
+                    </button>
+                    <button data-code="Enter" class="key-btn fg-pinkyR w-24 md:w-32 h-12 md:h-14 bg-sky-600/90 border border-sky-500 rounded-lg flex items-center justify-center p-1 text-xs font-black text-white shadow-lg">
+                        Enter ↵
+                    </button>
+                </div>
+
+                <!-- Row 4: ZXCV / ㅋㅌㅊㅍㅠㅜㅡ -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="ShiftLeft" class="key-btn fg-pinkyL w-24 md:w-32 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-indigo-300 font-bold">
+                        Shift ⇧
+                    </button>
+                    <button data-code="KeyZ" data-hangul="ㅋ" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">Z</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅋ</span>
+                    </button>
+                    <button data-code="KeyX" data-hangul="ㅌ" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">X</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅌ</span>
+                    </button>
+                    <button data-code="KeyC" data-hangul="ㅊ" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">C</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅊ</span>
+                    </button>
+                    <button data-code="KeyV" data-hangul="ㅍ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">V</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅍ</span>
+                    </button>
+                    <button data-code="KeyB" data-hangul="ㅠ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">B</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅠ</span>
+                    </button>
+                    <button data-code="KeyN" data-hangul="ㅜ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">N</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅜ</span>
+                    </button>
+                    <button data-code="KeyM" data-hangul="ㅡ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">M</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅡ</span>
+                    </button>
+                    <button data-code="Comma" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">&lt;</span>
+                        <span class="font-bold text-slate-200">,</span>
+                    </button>
+                    <button data-code="Period" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">&gt;</span>
+                        <span class="font-bold text-slate-200">.</span>
+                    </button>
+                    <button data-code="Slash" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">?</span>
+                        <span class="font-bold text-slate-200">/</span>
+                    </button>
+                    <button data-code="ShiftRight" class="key-btn fg-pinkyR w-24 md:w-32 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-indigo-300 font-bold">
+                        Shift ⇧
+                    </button>
+                </div>
+
+                <!-- Row 5: Space & Modifiers -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="ControlLeft" class="key-btn fg-pinkyL w-16 md:w-20 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-400">
+                        Ctrl
+                    </button>
+                    <button data-code="MetaLeft" class="key-btn fg-pinkyL w-14 md:w-16 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs text-slate-400">
+                        Win
+                    </button>
+                    <button data-code="AltLeft" class="key-btn fg-pinkyL w-14 md:w-16 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-300">
+                        Alt
+                    </button>
+                    <button data-code="Space" class="key-btn fg-thumb flex-1 h-12 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center text-sm font-bold text-slate-300">
+                        Space (스페이스바)
+                    </button>
+                    <button data-code="AltRight" onclick="toggleLanguageMode()" class="key-btn fg-pinkyR w-16 md:w-24 h-12 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center text-xs font-bold text-cyan-300 hover:bg-slate-600/90">
+                        한/영
+                    </button>
+                    <button data-code="ControlRight" class="key-btn fg-pinkyR w-16 md:w-20 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-400">
+                        Ctrl
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Finger Color Coding Legend -->
+        <div id="fingerLegend" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-around gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kpinkyL inline-block"></span>
+                <span class="text-slate-300">왼손 새끼 (ㅂ, ㅁ, ㅋ, Esc/F1)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kringL inline-block"></span>
+                <span class="text-slate-300">왼손 약지 (ㅈ, ㄴ, ㅌ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kmidL inline-block"></span>
+                <span class="text-slate-300">왼손 중지 (ㄷ, ㅇ, ㅊ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kidxL inline-block"></span>
+                <span class="text-slate-300">왼손 검지 (ㄱ, ㅅ, ㄹ, ㅎ, ㅍ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kthumb inline-block"></span>
+                <span class="text-slate-300">엄지 (Space)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kidxR inline-block"></span>
+                <span class="text-slate-300">오른손 검지 (ㅛ, ㅕ, ㅗ, ㅓ, ㅠ, ㅜ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kmidR inline-block"></span>
+                <span class="text-slate-300">오른손 중지 (ㅑ, ㅏ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kringR inline-block"></span>
+                <span class="text-slate-300">오른손 약지 (ㅐ, ㅣ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kpinkyR inline-block"></span>
+                <span class="text-slate-300">오른손 새끼 (ㅔ, 특수키/기능키)</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 text-xs text-slate-500 border-t border-slate-800">
+        한글 키보드 타자 교육용 시각화 웹앱 • 두벌식 표준 키보드 레이아웃
+    </footer>
+
+    <script>
+        // Practice Datasets (Korean)
+        const PRACTICE_WORDS = [
+            "학교", "대한민국", "컴퓨터", "한글", "바나나", "사과", "해바라기", "무지개",
+            "하늘", "구름", "강아지", "고양이", "호랑이", "독수리", "세종대왕", "훈민정음",
+            "초콜릿", "자전거", "비행기", "도서관", "선생님", "친구들", "우리나라"
+        ];
+
+        const PRACTICE_SENTENCES = [
+            "동해 물과 백두산이 마르고 닳도록",
+            "나랏말싸미 댝귁에 달라 문자와로 서르 사맛디 아니할ᄊᆡ",
+            "아름다운 우리 강산 푸르게 푸르게",
+            "오늘도 즐거운 한글 타자 연습 시간입니다",
+            "천 리 길도 한 걸음부터 시작합니다",
+            "말 한마디로 천 냥 빚을 갚는다"
+        ];
+
+        // Practice Datasets (English)
+        const PRACTICE_WORDS_EN = [
+            "apple", "banana", "computer", "keyboard", "school", "rainbow",
+            "flower", "tiger", "student", "library", "friend", "python", "javascript",
+            "cloud", "sky", "airplane", "bicycle", "chocolate", "teacher"
+        ];
+
+        const PRACTICE_SENTENCES_EN = [
+            "The quick brown fox jumps over the lazy dog",
+            "Practice makes perfect in typing",
+            "Welcome to the Korean and English typing app",
+            "Consistency is the key to success",
+            "Have a great and wonderful day"
+        ];
+
+        // QWERTY Key to Korean Hangul Mapping table
+        const KOREAN_KEY_MAP = {
+            'KeyQ': { std: 'ㅂ', shift: 'ㅃ' },
+            'KeyW': { std: 'ㅈ', shift: 'ㅉ' },
+            'KeyE': { std: 'ㄷ', shift: 'ㄸ' },
+            'KeyR': { std: 'ㄱ', shift: 'ㄲ' },
+            'KeyT': { std: 'ㅅ', shift: 'ㅆ' },
+            'KeyY': { std: 'ㅛ', shift: 'ㅛ' },
+            'KeyU': { std: 'ㅕ', shift: 'ㅕ' },
+            'KeyI': { std: 'ㅑ', shift: 'ㅑ' },
+            'KeyO': { std: 'ㅐ', shift: 'ㅒ' },
+            'KeyP': { std: 'ㅔ', shift: 'ㅖ' },
+            'KeyA': { std: 'ㅁ', shift: 'ㅁ' },
+            'KeyS': { std: 'ㄴ', shift: 'ㄴ' },
+            'KeyD': { std: 'ㅇ', shift: 'ㅇ' },
+            'KeyF': { std: 'ㄹ', shift: 'ㄹ' },
+            'KeyG': { std: 'ㅎ', shift: 'ㅎ' },
+            'KeyH': { std: 'ㅗ', shift: 'ㅗ' },
+            'KeyJ': { std: 'ㅓ', shift: 'ㅓ' },
+            'KeyK': { std: 'ㅏ', shift: 'ㅏ' },
+            'KeyL': { std: 'ㅣ', shift: 'ㅣ' },
+            'KeyZ': { std: 'ㅋ', shift: 'ㅋ' },
+            'KeyX': { std: 'ㅌ', shift: 'ㅌ' },
+            'KeyC': { std: 'ㅊ', shift: 'ㅊ' },
+            'KeyV': { std: 'ㅍ', shift: 'ㅍ' },
+            'KeyB': { std: 'ㅠ', shift: 'ㅠ' },
+            'KeyN': { std: 'ㅜ', shift: 'ㅜ' },
+            'KeyM': { std: 'ㅡ', shift: 'ㅡ' }
+        };
+
+        // Application State
+        let currentMode = 'free'; // 'free', 'word', 'sentence'
+        let soundEnabled = true;
+        let fingerGuideEnabled = true;
+        let isEnglishMode = false; // false: Korean, true: English
+        let activeKeys = new Set();
+        let totalHits = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let promptIndex = 0;
+        let currentPromptList = [];
+        let audioCtx = null;
+        let typedHistory = "";
+
+        // Settings Drawer Controls
+        function openSettings() {
+            document.getElementById('settingsOverlay').classList.remove('hidden');
+            document.getElementById('settingsDrawer').classList.remove('translate-x-full');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').classList.add('hidden');
+            document.getElementById('settingsDrawer').classList.add('translate-x-full');
+        }
+
+        function toggleInputBoxVisibility() {
+            const chk = document.getElementById('chkShowInput');
+            const wrapper = document.getElementById('inputBoxWrapper');
+            const banner = document.getElementById('typingStatusBanner');
+            
+            if (chk.checked) {
+                wrapper.classList.remove('hidden');
+                banner.classList.add('hidden');
+                document.getElementById('typingArea').focus();
+            } else {
+                wrapper.classList.add('hidden');
+                banner.classList.remove('hidden');
+            }
+        }
+
+        // Accurate Key Identifier Resolver
+        function getKeyIdentifier(e) {
+            if (e.code === 'ShiftRight' || (e.key === 'Shift' && e.location === 2)) return 'ShiftRight';
+            if (e.code === 'ShiftLeft' || (e.key === 'Shift' && e.location === 1)) return 'ShiftLeft';
+            if (e.code === 'ControlRight' || (e.key === 'Control' && e.location === 2)) return 'ControlRight';
+            if (e.code === 'ControlLeft' || (e.key === 'Control' && e.location === 1)) return 'ControlLeft';
+            if (e.code === 'AltRight' || (e.key === 'Alt' && e.location === 2) || e.key === 'HangulMode') return 'AltRight';
+            if (e.code === 'AltLeft' || (e.key === 'Alt' && e.location === 1)) return 'AltLeft';
+            return e.code;
+        }
+
+        // Web Audio Synthesizer for Keystroke Sound FX
+        function playKeySound(keyId) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                let freq = 400;
+                if (keyId.startsWith('F')) {
+                    const fNum = parseInt(keyId.replace('F', '')) || 1;
+                    freq = 550 + fNum * 25;
+                } else if (['Insert', 'Home', 'PageUp', 'Delete', 'End', 'PageDown'].includes(keyId)) {
+                    freq = 500;
+                } else if (['Space', 'Enter', 'Backspace', 'Escape'].includes(keyId)) {
+                    freq = 300;
+                } else {
+                    freq = 380 + Math.random() * 80;
+                }
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch (err) {
+                // Audio context policy safe catch
+            }
+        }
+
+        function toggleLanguageMode() {
+            isEnglishMode = !isEnglishMode;
+            updateLanguageUI();
+
+            // Refresh practice mode content to match language
+            if (currentMode !== 'free') {
+                if (currentMode === 'word') {
+                    currentPromptList = isEnglishMode 
+                        ? [...PRACTICE_WORDS_EN].sort(() => 0.5 - Math.random())
+                        : [...PRACTICE_WORDS].sort(() => 0.5 - Math.random());
+                } else if (currentMode === 'sentence') {
+                    currentPromptList = isEnglishMode 
+                        ? [...PRACTICE_SENTENCES_EN].sort(() => 0.5 - Math.random())
+                        : [...PRACTICE_SENTENCES].sort(() => 0.5 - Math.random());
+                }
+                promptIndex = 0;
+                loadPrompt();
+            }
+        }
+
+        function updateLanguageUI() {
+            const langText = document.getElementById('langText');
+            const langIndicator = document.getElementById('langIndicator');
+            const langIcon = document.getElementById('langIcon');
+
+            if (isEnglishMode) {
+                if (langText) langText.textContent = "영어 (EN)";
+                if (langIndicator) {
+                    langIndicator.textContent = "영어 (EN)";
+                    langIndicator.className = "text-emerald-400 font-bold";
+                }
+                if (langIcon) langIcon.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block";
+            } else {
+                if (langText) langText.textContent = "한글 (KO)";
+                if (langIndicator) {
+                    langIndicator.textContent = "한글 (KO)";
+                    langIndicator.className = "text-cyan-400 font-bold";
+                }
+                if (langIcon) langIcon.className = "w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block";
+            }
+
+            const isShift = shiftIndicator && shiftIndicator.textContent === 'ON';
+            updateKeyLabels(isShift);
+        }
+
+        function updateKeyLabels(isShift) {
+            const keyElements = document.querySelectorAll('.key-btn[data-hangul]');
+            keyElements.forEach(btn => {
+                const code = btn.dataset.code;
+                const koSpan = btn.querySelector('.key-ko');
+                if (!koSpan || !KOREAN_KEY_MAP[code]) return;
+
+                if (isEnglishMode) {
+                    let letter = code.replace('Key', '');
+                    if (!isShift) letter = letter.toLowerCase();
+                    koSpan.textContent = letter;
+                    koSpan.classList.remove('text-sky-300', 'text-amber-300');
+                    koSpan.classList.add('text-emerald-300');
+                } else {
+                    const hangulChar = isShift && KOREAN_KEY_MAP[code].shift 
+                        ? KOREAN_KEY_MAP[code].shift 
+                        : KOREAN_KEY_MAP[code].std;
+                    koSpan.textContent = hangulChar;
+                    koSpan.classList.remove('text-emerald-300');
+
+                    const isVowel = "ㅛㅕㅑㅐㅔㅗㅓㅏㅣㅠㅜㅡ".includes(hangulChar);
+                    if (isVowel) {
+                        koSpan.classList.add('text-amber-300');
+                        koSpan.classList.remove('text-sky-300');
+                    } else {
+                        koSpan.classList.add('text-sky-300');
+                        koSpan.classList.remove('text-amber-300');
+                    }
+                }
+            });
+        }
+
+        function updateShiftState(isShift) {
+            shiftIndicator.textContent = isShift ? 'ON' : 'OFF';
+            shiftIndicator.className = isShift ? 'text-amber-400 font-bold' : 'text-slate-400';
+            updateKeyLabels(isShift);
+        }
+
+        // Global Keydown Handler
+        window.addEventListener('keydown', (e) => {
+            // Prevent browser default actions for specific function keys to avoid disrupting practice
+            if (e.code.startsWith('F') || e.code === 'Tab') {
+                e.preventDefault();
+            }
+
+            if (e.code === 'Space' && e.target === document.body) {
+                e.preventDefault();
+            }
+
+            const keyId = getKeyIdentifier(e);
+
+            // Trigger language mode toggle on AltRight or HangulMode
+            if (keyId === 'AltRight' || e.key === 'HangulMode') {
+                toggleLanguageMode();
+            }
+
+            activeKeys.add(keyId);
+            activeKeysCount.textContent = activeKeys.size;
+
+            // Highlight element
+            const keyEl = document.querySelector(`[data-code="${keyId}"]`);
+            if (keyEl) {
+                keyEl.classList.add('is-active');
+            }
+
+            // Audio Click
+            playKeySound(keyId);
+
+            // Update Shift state
+            if (e.key === 'Shift' || e.shiftKey) {
+                updateShiftState(true);
+            }
+
+            // Update Caps Lock indicator
+            if (e.getModifierState && e.getModifierState('CapsLock')) {
+                capsLockIndicator.textContent = 'ON';
+                capsLockIndicator.className = 'text-amber-400 font-bold';
+            } else {
+                capsLockIndicator.textContent = 'OFF';
+                capsLockIndicator.className = 'text-slate-400';
+            }
+
+            // Stat tracking
+            totalHits++;
+            statKeyHits.textContent = totalHits;
+
+            if (!startTime) {
+                startTimer();
+            }
+
+            // Track virtual typed text length for prompt progress
+            if (e.key.length === 1) {
+                typedHistory += e.key;
+            } else if (e.code === 'Backspace') {
+                typedHistory = typedHistory.slice(0, -1);
+            } else if (e.code === 'Space') {
+                typedHistory += ' ';
+            }
+
+            // Last Key Display Update
+            let displayKeyName = e.key;
+            if (e.code === 'Space') displayKeyName = 'Space';
+            lastPressedKey.textContent = `${displayKeyName} (${keyId})`;
+
+            if (KOREAN_KEY_MAP[e.code]) {
+                const hangul = e.shiftKey ? KOREAN_KEY_MAP[e.code].shift : KOREAN_KEY_MAP[e.code].std;
+                lastHangulChar.textContent = `[${hangul}]`;
+            } else {
+                lastHangulChar.textContent = '';
+            }
+
+            calculateStats();
+            checkPracticeProgress();
+        });
+
+        // Global Keyup Handler
+        window.addEventListener('keyup', (e) => {
+            const keyId = getKeyIdentifier(e);
+            activeKeys.delete(keyId);
+            activeKeysCount.textContent = activeKeys.size;
+
+            const keyEl = document.querySelector(`[data-code="${keyId}"]`);
+            if (keyEl) {
+                keyEl.classList.remove('is-active');
+            }
+
+            if (e.key === 'Shift' || (!e.shiftKey && (keyId === 'ShiftLeft' || keyId === 'ShiftRight'))) {
+                if (!e.shiftKey) {
+                    updateShiftState(false);
+                }
+            }
+        });
+
+        // Touch/Mouse Click on virtual buttons support for mobile and visual interaction
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('mousedown', () => {
+                const code = btn.dataset.code;
+                btn.classList.add('is-active');
+                playKeySound(code);
+                totalHits++;
+                statKeyHits.textContent = totalHits;
+                if (!startTime) startTimer();
+
+                // Append char to textarea if focused
+                if (btn.dataset.hangul) {
+                    typingArea.value += btn.dataset.hangul;
+                } else if (code === 'Space') {
+                    typingArea.value += ' ';
+                } else if (code === 'Backspace') {
+                    typingArea.value = typingArea.value.slice(0, -1);
+                } else if (code === 'Enter') {
+                    typingArea.value += '\n';
+                }
+
+                calculateStats();
+                checkPracticeProgress();
+            });
+
+            btn.addEventListener('mouseup', () => {
+                btn.classList.remove('is-active');
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                btn.classList.remove('is-active');
+            });
+        });
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+                const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+                const secs = String(elapsedSec % 60).padStart(2, '0');
+                statTime.textContent = `${mins}:${secs}`;
+                calculateStats();
+            }, 1000);
+        }
+
+        function calculateStats() {
+            if (!startTime) return;
+            const elapsedMins = (Date.now() - startTime) / 1000 / 60;
+            if (elapsedMins > 0) {
+                const currentTextLength = typingArea.value ? typingArea.value.length : typedHistory.length;
+                const cpm = Math.round(currentTextLength / elapsedMins);
+                statCpm.textContent = cpm;
+            }
+
+            // Accuracy calculation in practice mode
+            if (currentMode !== 'free' && currentPromptList.length > 0) {
+                const targetText = currentPromptList[promptIndex] || "";
+                const typedText = typingArea.value ? typingArea.value : typedHistory;
+                let correctCount = 0;
+
+                for (let i = 0; i < typedText.length; i++) {
+                    if (i < targetText.length && typedText[i] === targetText[i]) {
+                        correctCount++;
+                    }
+                }
+
+                const acc = typedText.length > 0 ? Math.round((correctCount / typedText.length) * 100) : 100;
+                statAccuracy.textContent = Math.min(100, Math.max(0, acc));
+            }
+        }
+
+        function setPracticeMode(mode) {
+            currentMode = mode;
+            typedHistory = "";
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-300');
+            });
+
+            if (mode === 'free') {
+                document.getElementById('modeFree').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.add('hidden');
+                clearTargetHighlights();
+            } else if (mode === 'word') {
+                document.getElementById('modeWord').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.remove('hidden');
+                promptTitle.textContent = "단어 연습";
+                currentPromptList = isEnglishMode 
+                    ? [...PRACTICE_WORDS_EN].sort(() => 0.5 - Math.random())
+                    : [...PRACTICE_WORDS].sort(() => 0.5 - Math.random());
+                promptIndex = 0;
+                loadPrompt();
+            } else if (mode === 'sentence') {
+                document.getElementById('modeSentence').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.remove('hidden');
+                promptTitle.textContent = "문장 연습";
+                currentPromptList = isEnglishMode 
+                    ? [...PRACTICE_SENTENCES_EN].sort(() => 0.5 - Math.random())
+                    : [...PRACTICE_SENTENCES].sort(() => 0.5 - Math.random());
+                promptIndex = 0;
+                loadPrompt();
+            }
+
+            typingArea.value = "";
+        }
+
+        function loadPrompt() {
+            if (promptIndex >= currentPromptList.length) {
+                promptIndex = 0;
+            }
+
+            const currentStr = currentPromptList[promptIndex];
+            promptProgress.textContent = `${promptIndex + 1} / ${currentPromptList.length}`;
+            promptText.textContent = currentStr;
+            typingArea.value = "";
+            typedHistory = "";
+
+            highlightNextTargetKey();
+        }
+
+        function checkPracticeProgress() {
+            if (currentMode === 'free') return;
+
+            const targetText = currentPromptList[promptIndex];
+            const typedText = typingArea.value ? typingArea.value : typedHistory;
+
+            if (typedText === targetText) {
+                // Completed target prompt!
+                promptIndex++;
+                setTimeout(() => {
+                    loadPrompt();
+                }, 300);
+            } else {
+                highlightNextTargetKey();
+            }
+        }
+
+        // Highlight the virtual key that needs to be typed next
+        function highlightNextTargetKey() {
+            clearTargetHighlights();
+            if (currentMode === 'free') return;
+
+            const targetText = currentPromptList[promptIndex];
+            if (!targetText) return;
+            const typedLength = typingArea.value ? typingArea.value.length : typedHistory.length;
+
+            if (typedLength < targetText.length) {
+                const nextChar = targetText[typedLength];
+
+                if (isEnglishMode) {
+                    if (nextChar === ' ') {
+                        const spaceBtn = document.querySelector('[data-code="Space"]');
+                        if (spaceBtn) spaceBtn.classList.add('is-target');
+                    } else {
+                        const upperChar = nextChar.toUpperCase();
+                        const code = `Key${upperChar}`;
+                        const targetBtn = document.querySelector(`[data-code="${code}"]`);
+                        if (targetBtn) {
+                            targetBtn.classList.add('is-target');
+                        }
+                    }
+                } else {
+                    if (nextChar === ' ') {
+                        const spaceBtn = document.querySelector('[data-code="Space"]');
+                        if (spaceBtn) spaceBtn.classList.add('is-target');
+                    } else {
+                        for (const [code, val] of Object.entries(KOREAN_KEY_MAP)) {
+                            if (val.std === nextChar || val.shift === nextChar) {
+                                const targetBtn = document.querySelector(`[data-code="${code}"]`);
+                                if (targetBtn) {
+                                    targetBtn.classList.add('is-target');
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function clearTargetHighlights() {
+            document.querySelectorAll('.key-btn.is-target').forEach(el => {
+                el.classList.remove('is-target');
+            });
+        }
+
+        // Toggles
+        function toggleFingerGuide() {
+            fingerGuideEnabled = !fingerGuideEnabled;
+            const legend = document.getElementById('fingerLegend');
+            const icon = document.getElementById('fgIcon');
+            const chk = document.getElementById('chkFingerGuide');
+
+            if (chk) chk.checked = fingerGuideEnabled;
+
+            if (fingerGuideEnabled) {
+                legend.style.display = 'flex';
+                icon.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block';
+            } else {
+                legend.style.display = 'none';
+                icon.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 inline-block';
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const soundBtn = document.getElementById('btnSound');
+            const chk = document.getElementById('chkSound');
+
+            if (chk) chk.checked = soundEnabled;
+
+            if (soundEnabled) {
+                soundBtn.innerHTML = '<span id="soundIcon">🔊</span> 효과음 ON';
+            } else {
+                soundBtn.innerHTML = '<span id="soundIcon">🔇</span> 효과음 OFF';
+            }
+        }
+
+        function resetStats() {
+            totalHits = 0;
+            startTime = null;
+            typedHistory = "";
+            if (timerInterval) clearInterval(timerInterval);
+            statKeyHits.textContent = '0';
+            statCpm.textContent = '0';
+            statAccuracy.textContent = '100';
+            statTime.textContent = '00:00';
+            typingArea.value = '';
+            lastPressedKey.textContent = 'None';
+            lastHangulChar.textContent = '';
+            if (currentMode !== 'free') {
+                loadPrompt();
+            }
+        }
+
+        // Initialize
+        window.onload = function() {
+            // Default setup
+        }
+    </script>
+</body>
+</html>start">R</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄱ</span>
+                    </button>
+                    <button data-code="KeyT" data-hangul="ㅅ" data-shift-hangul="ㅆ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">T</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅅ</span>
+                    </button>
+                    <button data-code="KeyY" data-hangul="ㅛ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">Y</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅛ</span>
+                    </button>
+                    <button data-code="KeyU" data-hangul="ㅕ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">U</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅕ</span>
+                    </button>
+                    <button data-code="KeyI" data-hangul="ㅑ" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">I</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅑ</span>
+                    </button>
+                    <button data-code="KeyO" data-hangul="ㅐ" data-shift-hangul="ㅒ" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">O</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅐ</span>
+                    </button>
+                    <button data-code="KeyP" data-hangul="ㅔ" data-shift-hangul="ㅖ" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">P</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅔ</span>
+                    </button>
+                    <button data-code="BracketLeft" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">{</span>
+                        <span class="font-bold text-slate-200">[</span>
+                    </button>
+                    <button data-code="BracketRight" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">}</span>
+                        <span class="font-bold text-slate-200">]</span>
+                    </button>
+                    <button data-code="Backslash" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">|</span>
+                        <span class="font-bold text-slate-200">\</span>
+                    </button>
+                </div>
+
+                <!-- Row 3: ASDF / ㅁㄴㅇㄹㅎㅗㅓㅏㅣ -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="CapsLock" class="key-btn fg-pinkyL w-20 md:w-24 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-slate-400 font-bold">
+                        Caps Lock
+                    </button>
+                    <button data-code="KeyA" data-hangul="ㅁ" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">A</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅁ</span>
+                    </button>
+                    <button data-code="KeyS" data-hangul="ㄴ" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">S</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄴ</span>
+                    </button>
+                    <button data-code="KeyD" data-hangul="ㅇ" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">D</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅇ</span>
+                    </button>
+                    <button data-code="KeyF" data-hangul="ㄹ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1 border-b-2 border-b-emerald-400">
+                        <span class="text-[10px] text-slate-400 self-start">F <span class="text-emerald-400 font-bold">•</span></span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㄹ</span>
+                    </button>
+                    <button data-code="KeyG" data-hangul="ㅎ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">G</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅎ</span>
+                    </button>
+                    <button data-code="KeyH" data-hangul="ㅗ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">H</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅗ</span>
+                    </button>
+                    <button data-code="KeyJ" data-hangul="ㅓ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1 border-b-2 border-b-cyan-400">
+                        <span class="text-[10px] text-slate-400 self-start">J <span class="text-cyan-400 font-bold">•</span></span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅓ</span>
+                    </button>
+                    <button data-code="KeyK" data-hangul="ㅏ" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">K</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅏ</span>
+                    </button>
+                    <button data-code="KeyL" data-hangul="ㅣ" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">L</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅣ</span>
+                    </button>
+                    <button data-code="Semicolon" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">:</span>
+                        <span class="font-bold text-slate-200">;</span>
+                    </button>
+                    <button data-code="Quote" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">"</span>
+                        <span class="font-bold text-slate-200">'</span>
+                    </button>
+                    <button data-code="Enter" class="key-btn fg-pinkyR w-24 md:w-32 h-12 md:h-14 bg-sky-600/90 border border-sky-500 rounded-lg flex items-center justify-center p-1 text-xs font-black text-white shadow-lg">
+                        Enter ↵
+                    </button>
+                </div>
+
+                <!-- Row 4: ZXCV / ㅋㅌㅊㅍㅠㅜㅡ -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="ShiftLeft" class="key-btn fg-pinkyL w-24 md:w-32 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-indigo-300 font-bold">
+                        Shift ⇧
+                    </button>
+                    <button data-code="KeyZ" data-hangul="ㅋ" class="key-btn fg-pinkyL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">Z</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅋ</span>
+                    </button>
+                    <button data-code="KeyX" data-hangul="ㅌ" class="key-btn fg-ringL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">X</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅌ</span>
+                    </button>
+                    <button data-code="KeyC" data-hangul="ㅊ" class="key-btn fg-midL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">C</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅊ</span>
+                    </button>
+                    <button data-code="KeyV" data-hangul="ㅍ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">V</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-sky-300 self-end">ㅍ</span>
+                    </button>
+                    <button data-code="KeyB" data-hangul="ㅠ" class="key-btn fg-idxL flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">B</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅠ</span>
+                    </button>
+                    <button data-code="KeyN" data-hangul="ㅜ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">N</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅜ</span>
+                    </button>
+                    <button data-code="KeyM" data-hangul="ㅡ" class="key-btn fg-idxR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col justify-between p-1">
+                        <span class="text-[10px] text-slate-400 self-start">M</span>
+                        <span class="key-ko text-base md:text-xl font-extrabold text-amber-300 self-end">ㅡ</span>
+                    </button>
+                    <button data-code="Comma" class="key-btn fg-midR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">&lt;</span>
+                        <span class="font-bold text-slate-200">,</span>
+                    </button>
+                    <button data-code="Period" class="key-btn fg-ringR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">&gt;</span>
+                        <span class="font-bold text-slate-200">.</span>
+                    </button>
+                    <button data-code="Slash" class="key-btn fg-pinkyR flex-1 h-12 md:h-14 bg-slate-700/80 border border-slate-600 rounded-lg flex flex-col items-center justify-between p-1 text-xs">
+                        <span class="text-[10px] text-slate-400">?</span>
+                        <span class="font-bold text-slate-200">/</span>
+                    </button>
+                    <button data-code="ShiftRight" class="key-btn fg-pinkyR w-24 md:w-32 h-12 md:h-14 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center p-1 text-xs text-indigo-300 font-bold">
+                        Shift ⇧
+                    </button>
+                </div>
+
+                <!-- Row 5: Space & Modifiers -->
+                <div class="flex gap-1 md:gap-1.5 w-full">
+                    <button data-code="ControlLeft" class="key-btn fg-pinkyL w-16 md:w-20 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-400">
+                        Ctrl
+                    </button>
+                    <button data-code="MetaLeft" class="key-btn fg-pinkyL w-14 md:w-16 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs text-slate-400">
+                        Win
+                    </button>
+                    <button data-code="AltLeft" class="key-btn fg-pinkyL w-14 md:w-16 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-300">
+                        Alt
+                    </button>
+                    <button data-code="Space" class="key-btn fg-thumb flex-1 h-12 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center text-sm font-bold text-slate-300">
+                        Space (스페이스바)
+                    </button>
+                    <button data-code="AltRight" onclick="toggleLanguageMode()" class="key-btn fg-pinkyR w-16 md:w-24 h-12 bg-slate-700/90 border border-slate-600 rounded-lg flex items-center justify-center text-xs font-bold text-cyan-300 hover:bg-slate-600/90">
+                        한/영
+                    </button>
+                    <button data-code="ControlRight" class="key-btn fg-pinkyR w-16 md:w-20 h-12 bg-slate-700/90 border border-slate-600 rounded-lg text-xs font-bold text-slate-400">
+                        Ctrl
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Finger Color Coding Legend -->
+        <div id="fingerLegend" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-around gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kpinkyL inline-block"></span>
+                <span class="text-slate-300">왼손 새끼 (ㅂ, ㅁ, ㅋ, Esc/F1)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kringL inline-block"></span>
+                <span class="text-slate-300">왼손 약지 (ㅈ, ㄴ, ㅌ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kmidL inline-block"></span>
+                <span class="text-slate-300">왼손 중지 (ㄷ, ㅇ, ㅊ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kidxL inline-block"></span>
+                <span class="text-slate-300">왼손 검지 (ㄱ, ㅅ, ㄹ, ㅎ, ㅍ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kthumb inline-block"></span>
+                <span class="text-slate-300">엄지 (Space)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kidxR inline-block"></span>
+                <span class="text-slate-300">오른손 검지 (ㅛ, ㅕ, ㅗ, ㅓ, ㅠ, ㅜ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kmidR inline-block"></span>
+                <span class="text-slate-300">오른손 중지 (ㅑ, ㅏ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kringR inline-block"></span>
+                <span class="text-slate-300">오른손 약지 (ㅐ, ㅣ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kpinkyR inline-block"></span>
+                <span class="text-slate-300">오른손 새끼 (ㅔ, 특수키/기능키)</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 text-xs text-slate-500 border-t border-slate-800">
+        한글 키보드 타자 교육용 시각화 웹앱 • 두벌식 표준 키보드 레이아웃
+    </footer>
+
+    <script>
+        // Practice Datasets (Korean)
+        const PRACTICE_WORDS = [
+            "학교", "대한민국", "컴퓨터", "한글", "바나나", "사과", "해바라기", "무지개",
+            "하늘", "구름", "강아지", "고양이", "호랑이", "독수리", "세종대왕", "훈민정음",
+            "초콜릿", "자전거", "비행기", "도서관", "선생님", "친구들", "우리나라"
+        ];
+
+        const PRACTICE_SENTENCES = [
+            "동해 물과 백두산이 마르고 닳도록",
+            "나랏말싸미 댝귁에 달라 문자와로 서르 사맛디 아니할ᄊᆡ",
+            "아름다운 우리 강산 푸르게 푸르게",
+            "오늘도 즐거운 한글 타자 연습 시간입니다",
+            "천 리 길도 한 걸음부터 시작합니다",
+            "말 한마디로 천 냥 빚을 갚는다"
+        ];
+
+        // Practice Datasets (English)
+        const PRACTICE_WORDS_EN = [
+            "apple", "banana", "computer", "keyboard", "school", "rainbow",
+            "flower", "tiger", "student", "library", "friend", "python", "javascript",
+            "cloud", "sky", "airplane", "bicycle", "chocolate", "teacher"
+        ];
+
+        const PRACTICE_SENTENCES_EN = [
+            "The quick brown fox jumps over the lazy dog",
+            "Practice makes perfect in typing",
+            "Welcome to the Korean and English typing app",
+            "Consistency is the key to success",
+            "Have a great and wonderful day"
+        ];
+
+        // QWERTY Key to Korean Hangul Mapping table
+        const KOREAN_KEY_MAP = {
+            'KeyQ': { std: 'ㅂ', shift: 'ㅃ' },
+            'KeyW': { std: 'ㅈ', shift: 'ㅉ' },
+            'KeyE': { std: 'ㄷ', shift: 'ㄸ' },
+            'KeyR': { std: 'ㄱ', shift: 'ㄲ' },
+            'KeyT': { std: 'ㅅ', shift: 'ㅆ' },
+            'KeyY': { std: 'ㅛ', shift: 'ㅛ' },
+            'KeyU': { std: 'ㅕ', shift: 'ㅕ' },
+            'KeyI': { std: 'ㅑ', shift: 'ㅑ' },
+            'KeyO': { std: 'ㅐ', shift: 'ㅒ' },
+            'KeyP': { std: 'ㅔ', shift: 'ㅖ' },
+            'KeyA': { std: 'ㅁ', shift: 'ㅁ' },
+            'KeyS': { std: 'ㄴ', shift: 'ㄴ' },
+            'KeyD': { std: 'ㅇ', shift: 'ㅇ' },
+            'KeyF': { std: 'ㄹ', shift: 'ㄹ' },
+            'KeyG': { std: 'ㅎ', shift: 'ㅎ' },
+            'KeyH': { std: 'ㅗ', shift: 'ㅗ' },
+            'KeyJ': { std: 'ㅓ', shift: 'ㅓ' },
+            'KeyK': { std: 'ㅏ', shift: 'ㅏ' },
+            'KeyL': { std: 'ㅣ', shift: 'ㅣ' },
+            'KeyZ': { std: 'ㅋ', shift: 'ㅋ' },
+            'KeyX': { std: 'ㅌ', shift: 'ㅌ' },
+            'KeyC': { std: 'ㅊ', shift: 'ㅊ' },
+            'KeyV': { std: 'ㅍ', shift: 'ㅍ' },
+            'KeyB': { std: 'ㅠ', shift: 'ㅠ' },
+            'KeyN': { std: 'ㅜ', shift: 'ㅜ' },
+            'KeyM': { std: 'ㅡ', shift: 'ㅡ' }
+        };
+
+        // Application State
+        let currentMode = 'free'; // 'free', 'word', 'sentence'
+        let soundEnabled = true;
+        let fingerGuideEnabled = true;
+        let isEnglishMode = false; // false: Korean, true: English
+        let activeKeys = new Set();
+        let totalHits = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let promptIndex = 0;
+        let currentPromptList = [];
+        let audioCtx = null;
+
+        // Accurate Key Identifier Resolver
+        function getKeyIdentifier(e) {
+            if (e.code === 'ShiftRight' || (e.key === 'Shift' && e.location === 2)) return 'ShiftRight';
+            if (e.code === 'ShiftLeft' || (e.key === 'Shift' && e.location === 1)) return 'ShiftLeft';
+            if (e.code === 'ControlRight' || (e.key === 'Control' && e.location === 2)) return 'ControlRight';
+            if (e.code === 'ControlLeft' || (e.key === 'Control' && e.location === 1)) return 'ControlLeft';
+            if (e.code === 'AltRight' || (e.key === 'Alt' && e.location === 2) || e.key === 'HangulMode') return 'AltRight';
+            if (e.code === 'AltLeft' || (e.key === 'Alt' && e.location === 1)) return 'AltLeft';
+            return e.code;
+        }
+
+        // Web Audio Synthesizer for Keystroke Sound FX
+        function playKeySound(keyId) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                let freq = 400;
+                if (keyId.startsWith('F')) {
+                    const fNum = parseInt(keyId.replace('F', '')) || 1;
+                    freq = 550 + fNum * 25;
+                } else if (['Insert', 'Home', 'PageUp', 'Delete', 'End', 'PageDown'].includes(keyId)) {
+                    freq = 500;
+                } else if (['Space', 'Enter', 'Backspace', 'Escape'].includes(keyId)) {
+                    freq = 300;
+                } else {
+                    freq = 380 + Math.random() * 80;
+                }
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch (err) {
+                // Audio context policy safe catch
+            }
+        }
+
+        function toggleLanguageMode() {
+            isEnglishMode = !isEnglishMode;
+            updateLanguageUI();
+
+            // Refresh practice mode content to match language
+            if (currentMode !== 'free') {
+                if (currentMode === 'word') {
+                    currentPromptList = isEnglishMode 
+                        ? [...PRACTICE_WORDS_EN].sort(() => 0.5 - Math.random())
+                        : [...PRACTICE_WORDS].sort(() => 0.5 - Math.random());
+                } else if (currentMode === 'sentence') {
+                    currentPromptList = isEnglishMode 
+                        ? [...PRACTICE_SENTENCES_EN].sort(() => 0.5 - Math.random())
+                        : [...PRACTICE_SENTENCES].sort(() => 0.5 - Math.random());
+                }
+                promptIndex = 0;
+                loadPrompt();
+            }
+        }
+
+        function updateLanguageUI() {
+            const langText = document.getElementById('langText');
+            const langIndicator = document.getElementById('langIndicator');
+            const langIcon = document.getElementById('langIcon');
+
+            if (isEnglishMode) {
+                if (langText) langText.textContent = "영어 (EN)";
+                if (langIndicator) {
+                    langIndicator.textContent = "영어 (EN)";
+                    langIndicator.className = "text-emerald-400 font-bold";
+                }
+                if (langIcon) langIcon.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block";
+            } else {
+                if (langText) langText.textContent = "한글 (KO)";
+                if (langIndicator) {
+                    langIndicator.textContent = "한글 (KO)";
+                    langIndicator.className = "text-cyan-400 font-bold";
+                }
+                if (langIcon) langIcon.className = "w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block";
+            }
+
+            const isShift = shiftIndicator && shiftIndicator.textContent === 'ON';
+            updateKeyLabels(isShift);
+        }
+
+        function updateKeyLabels(isShift) {
+            const keyElements = document.querySelectorAll('.key-btn[data-hangul]');
+            keyElements.forEach(btn => {
+                const code = btn.dataset.code;
+                const koSpan = btn.querySelector('.key-ko');
+                if (!koSpan || !KOREAN_KEY_MAP[code]) return;
+
+                if (isEnglishMode) {
+                    let letter = code.replace('Key', '');
+                    if (!isShift) letter = letter.toLowerCase();
+                    koSpan.textContent = letter;
+                    koSpan.classList.remove('text-sky-300', 'text-amber-300');
+                    koSpan.classList.add('text-emerald-300');
+                } else {
+                    const hangulChar = isShift && KOREAN_KEY_MAP[code].shift 
+                        ? KOREAN_KEY_MAP[code].shift 
+                        : KOREAN_KEY_MAP[code].std;
+                    koSpan.textContent = hangulChar;
+                    koSpan.classList.remove('text-emerald-300');
+
+                    const isVowel = "ㅛㅕㅑㅐㅔㅗㅓㅏㅣㅠㅜㅡ".includes(hangulChar);
+                    if (isVowel) {
+                        koSpan.classList.add('text-amber-300');
+                        koSpan.classList.remove('text-sky-300');
+                    } else {
+                        koSpan.classList.add('text-sky-300');
+                        koSpan.classList.remove('text-amber-300');
+                    }
+                }
+            });
+        }
+
+        function updateShiftState(isShift) {
+            shiftIndicator.textContent = isShift ? 'ON' : 'OFF';
+            shiftIndicator.className = isShift ? 'text-amber-400 font-bold' : 'text-slate-400';
+            updateKeyLabels(isShift);
+        }
+
+        // Global Keydown Handler
+        window.addEventListener('keydown', (e) => {
+            // Prevent browser default actions for specific function keys to avoid disrupting practice
+            if (e.code.startsWith('F') || e.code === 'Tab') {
+                e.preventDefault();
+            }
+
+            if (e.code === 'Space' && e.target === document.body) {
+                e.preventDefault();
+            }
+
+            const keyId = getKeyIdentifier(e);
+
+            // Trigger language mode toggle on AltRight or HangulMode
+            if (keyId === 'AltRight' || e.key === 'HangulMode') {
+                toggleLanguageMode();
+            }
+
+            activeKeys.add(keyId);
+            activeKeysCount.textContent = activeKeys.size;
+
+            // Highlight element
+            const keyEl = document.querySelector(`[data-code="${keyId}"]`);
+            if (keyEl) {
+                keyEl.classList.add('is-active');
+            }
+
+            // Audio Click
+            playKeySound(keyId);
+
+            // Update Shift state
+            if (e.key === 'Shift' || e.shiftKey) {
+                updateShiftState(true);
+            }
+
+            // Update Caps Lock indicator
+            if (e.getModifierState && e.getModifierState('CapsLock')) {
+                capsLockIndicator.textContent = 'ON';
+                capsLockIndicator.className = 'text-amber-400 font-bold';
+            } else {
+                capsLockIndicator.textContent = 'OFF';
+                capsLockIndicator.className = 'text-slate-400';
+            }
+
+            // Stat tracking
+            totalHits++;
+            statKeyHits.textContent = totalHits;
+
+            if (!startTime) {
+                startTimer();
+            }
+
+            // Last Key Display Update
+            let displayKeyName = e.key;
+            if (e.code === 'Space') displayKeyName = 'Space';
+            lastPressedKey.textContent = `${displayKeyName} (${keyId})`;
+
+            if (KOREAN_KEY_MAP[e.code]) {
+                const hangul = e.shiftKey ? KOREAN_KEY_MAP[e.code].shift : KOREAN_KEY_MAP[e.code].std;
+                lastHangulChar.textContent = `[${hangul}]`;
+            } else {
+                lastHangulChar.textContent = '';
+            }
+
+            calculateStats();
+            checkPracticeProgress();
+        });
+
+        // Global Keyup Handler
+        window.addEventListener('keyup', (e) => {
+            const keyId = getKeyIdentifier(e);
+            activeKeys.delete(keyId);
+            activeKeysCount.textContent = activeKeys.size;
+
+            const keyEl = document.querySelector(`[data-code="${keyId}"]`);
+            if (keyEl) {
+                keyEl.classList.remove('is-active');
+            }
+
+            if (e.key === 'Shift' || (!e.shiftKey && (keyId === 'ShiftLeft' || keyId === 'ShiftRight'))) {
+                if (!e.shiftKey) {
+                    updateShiftState(false);
+                }
+            }
+        });
+
+        // Touch/Mouse Click on virtual buttons support for mobile and visual interaction
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('mousedown', () => {
+                const code = btn.dataset.code;
+                btn.classList.add('is-active');
+                playKeySound(code);
+                totalHits++;
+                statKeyHits.textContent = totalHits;
+                if (!startTime) startTimer();
+
+                // Append char to textarea if focused
+                if (btn.dataset.hangul) {
+                    typingArea.value += btn.dataset.hangul;
+                } else if (code === 'Space') {
+                    typingArea.value += ' ';
+                } else if (code === 'Backspace') {
+                    typingArea.value = typingArea.value.slice(0, -1);
+                } else if (code === 'Enter') {
+                    typingArea.value += '\n';
+                }
+
+                calculateStats();
+                checkPracticeProgress();
+            });
+
+            btn.addEventListener('mouseup', () => {
+                btn.classList.remove('is-active');
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                btn.classList.remove('is-active');
+            });
+        });
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+                const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+                const secs = String(elapsedSec % 60).padStart(2, '0');
+                statTime.textContent = `${mins}:${secs}`;
+                calculateStats();
+            }, 1000);
+        }
+
+        function calculateStats() {
+            if (!startTime) return;
+            const elapsedMins = (Date.now() - startTime) / 1000 / 60;
+            if (elapsedMins > 0) {
+                const currentTextLength = typingArea.value.length;
+                const cpm = Math.round(currentTextLength / elapsedMins);
+                statCpm.textContent = cpm;
+            }
+
+            // Accuracy calculation in practice mode
+            if (currentMode !== 'free' && currentPromptList.length > 0) {
+                const targetText = currentPromptList[promptIndex] || "";
+                const typedText = typingArea.value;
+                let correctCount = 0;
+
+                for (let i = 0; i < typedText.length; i++) {
+                    if (i < targetText.length && typedText[i] === targetText[i]) {
+                        correctCount++;
+                    }
+                }
+
+                const acc = typedText.length > 0 ? Math.round((correctCount / typedText.length) * 100) : 100;
+                statAccuracy.textContent = Math.min(100, Math.max(0, acc));
+            }
+        }
+
+        function setPracticeMode(mode) {
+            currentMode = mode;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-300');
+            });
+
+            if (mode === 'free') {
+                document.getElementById('modeFree').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.add('hidden');
+                clearTargetHighlights();
+            } else if (mode === 'word') {
+                document.getElementById('modeWord').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.remove('hidden');
+                promptTitle.textContent = "단어 연습";
+                currentPromptList = isEnglishMode 
+                    ? [...PRACTICE_WORDS_EN].sort(() => 0.5 - Math.random())
+                    : [...PRACTICE_WORDS].sort(() => 0.5 - Math.random());
+                promptIndex = 0;
+                loadPrompt();
+            } else if (mode === 'sentence') {
+                document.getElementById('modeSentence').classList.add('bg-sky-500', 'text-white', 'shadow-md');
+                practicePromptBox.classList.remove('hidden');
+                promptTitle.textContent = "문장 연습";
+                currentPromptList = isEnglishMode 
+                    ? [...PRACTICE_SENTENCES_EN].sort(() => 0.5 - Math.random())
+                    : [...PRACTICE_SENTENCES].sort(() => 0.5 - Math.random());
+                promptIndex = 0;
+                loadPrompt();
+            }
+
+            typingArea.value = "";
+            typingArea.focus();
+        }
+
+        function loadPrompt() {
+            if (promptIndex >= currentPromptList.length) {
+                promptIndex = 0;
+            }
+
+            const currentStr = currentPromptList[promptIndex];
+            promptProgress.textContent = `${promptIndex + 1} / ${currentPromptList.length}`;
+            promptText.textContent = currentStr;
+            typingArea.value = "";
+
+            highlightNextTargetKey();
+        }
+
+        function checkPracticeProgress() {
+            if (currentMode === 'free') return;
+
+            const targetText = currentPromptList[promptIndex];
+            const typedText = typingArea.value;
+
+            if (typedText === targetText) {
+                // Completed target prompt!
+                promptIndex++;
+                setTimeout(() => {
+                    loadPrompt();
+                }, 300);
+            } else {
+                highlightNextTargetKey();
+            }
+        }
+
+        // Highlight the virtual key that needs to be typed next
+        function highlightNextTargetKey() {
+            clearTargetHighlights();
+            if (currentMode === 'free') return;
+
+            const targetText = currentPromptList[promptIndex];
+            if (!targetText) return;
+            const typedLength = typingArea.value.length;
+
+            if (typedLength < targetText.length) {
+                const nextChar = targetText[typedLength];
+
+                if (isEnglishMode) {
+                    if (nextChar === ' ') {
+                        const spaceBtn = document.querySelector('[data-code="Space"]');
+                        if (spaceBtn) spaceBtn.classList.add('is-target');
+                    } else {
+                        const upperChar = nextChar.toUpperCase();
+                        const code = `Key${upperChar}`;
+                        const targetBtn = document.querySelector(`[data-code="${code}"]`);
+                        if (targetBtn) {
+                            targetBtn.classList.add('is-target');
+                        }
+                    }
+                } else {
+                    if (nextChar === ' ') {
+                        const spaceBtn = document.querySelector('[data-code="Space"]');
+                        if (spaceBtn) spaceBtn.classList.add('is-target');
+                    } else {
+                        for (const [code, val] of Object.entries(KOREAN_KEY_MAP)) {
+                            if (val.std === nextChar || val.shift === nextChar) {
+                                const targetBtn = document.querySelector(`[data-code="${code}"]`);
+                                if (targetBtn) {
+                                    targetBtn.classList.add('is-target');
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function clearTargetHighlights() {
+            document.querySelectorAll('.key-btn.is-target').forEach(el => {
+                el.classList.remove('is-target');
+            });
+        }
+
+        // Toggles
+        function toggleFingerGuide() {
+            fingerGuideEnabled = !fingerGuideEnabled;
+            const legend = document.getElementById('fingerLegend');
+            const icon = document.getElementById('fgIcon');
+
+            if (fingerGuideEnabled) {
+                legend.style.display = 'flex';
+                icon.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block';
+            } else {
+                legend.style.display = 'none';
+                icon.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 inline-block';
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const soundBtn = document.getElementById('btnSound');
+            if (soundEnabled) {
+                soundBtn.innerHTML = '<span id="soundIcon">🔊</span> 효과음 ON';
+            } else {
+                soundBtn.innerHTML = '<span id="soundIcon">🔇</span> 효과음 OFF';
+            }
+        }
+
+        function resetStats() {
+            totalHits = 0;
+            startTime = null;
+            if (timerInterval) clearInterval(timerInterval);
+            statKeyHits.textContent = '0';
+            statCpm.textContent = '0';
+            statAccuracy.textContent = '100';
+            statTime.textContent = '00:00';
+            typingArea.value = '';
+            lastPressedKey.textContent = 'None';
+            lastHangulChar.textContent = '';
+            typingArea.focus();
+            if (currentMode !== 'free') {
+                loadPrompt();
+            }
+        }
+
+        // Initialize focus on area
+        window.onload = function() {
+            typingArea.focus();
+        }
+    </script>
+</body>
+</html>
